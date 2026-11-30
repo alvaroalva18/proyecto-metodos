@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Analizador Numérico de Celdas de Energía</title>
+<title>Analizador Numérico de Batería de Celular</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
@@ -15,12 +15,12 @@
   header h1{color:#29b6f6;font-size:22px}
   header small{color:#8a9bb3;font-size:12px}
   .badge{background:#0288d1;color:#fff;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:bold}
-  .layout{display:grid;grid-template-columns:320px 1fr;gap:16px}
+  .layout{display:grid;grid-template-columns:330px 1fr;gap:16px}
   .panel{background:#16233a;border:1px solid #24344f;border-radius:8px;padding:16px}
   .panel h3{color:#e3ecf7;font-size:15px;margin-bottom:10px;border-bottom:1px solid #24344f;padding-bottom:8px}
   .panel section{margin-bottom:18px}
   label{display:block;font-size:11px;color:#8a9bb3;margin:8px 0 4px}
-  input[type=number]{width:100%;background:#0b1424;border:1px solid #2a3b57;color:#fff;
+  input[type=number],select{width:100%;background:#0b1424;border:1px solid #2a3b57;color:#fff;
     padding:9px;border-radius:5px;font-size:14px}
   input[type=file]{font-size:11px;color:#8a9bb3;width:100%}
   .pts{font-size:11px;color:#29b6f6;margin-top:6px}
@@ -30,7 +30,7 @@
   .b1{background:#0288d1}.b2{background:#00897b}.b3{background:#7c3aed}
   .b4{background:#059669}.b5{background:#d97706}
   .chart-box{height:300px;position:relative}
-  #console{background:#0b1424;border:1px solid #24344f;border-radius:6px;height:190px;overflow-y:auto;
+  #console{background:#0b1424;border:1px solid #24344f;border-radius:6px;height:210px;overflow-y:auto;
     padding:10px;font-family:Consolas,monospace;font-size:12px;line-height:1.7}
   .ok{color:#4ade80}.tag{color:#29b6f6}.err{color:#f87171}.muted{color:#8a9bb3}
   .head{display:flex;justify-content:space-between;align-items:center}
@@ -43,10 +43,10 @@
 <div class="app">
   <header>
     <div>
-      <h1>Analizador Numérico de Celdas de Energía</h1>
+      <h1>Analizador Numérico de Batería de Celular</h1>
       <small>Proyecto Métodos Numéricos | FIEE - UNMSM</small>
     </div>
-    <span class="badge">Versión Final Integrada</span>
+    <span class="badge">Versión Celular</span>
   </header>
 
   <div class="layout">
@@ -54,26 +54,36 @@
     <div class="panel">
       <section>
         <h3>📁 1. Carga de Telemetría</h3>
-        <small style="font-size:11px;color:#8a9bb3">Sube tu Excel (.xlsx o .csv) con columnas Voltaje (1ª) y Tiempo (2ª).</small>
-        <input type="file" id="file" accept=".xlsx,.xls,.csv" style="margin-top:8px">
+        <small style="font-size:11px;color:#8a9bb3">
+          Sube tu Excel (.xlsx o .csv): col. 1 = Voltaje (V), col. 2 = Tiempo.
+        </small>
+        <label>Unidad del tiempo en tu archivo:</label>
+        <select id="unidad" onchange="reprocesar()">
+          <option value="1">Segundos</option>
+          <option value="60">Minutos</option>
+          <option value="3600">Horas</option>
+        </select>
+        <input type="file" id="file" accept=".xlsx,.xls,.csv" style="margin-top:10px">
         <div class="pts">Puntos validados: <b id="npts">0</b></div>
       </section>
 
       <section>
         <h3>⚙️ 2. Parámetros de Entrada</h3>
         <label>Tiempo a interpolar (segundos):</label>
-        <input type="number" id="tInt" value="1650">
-        <label>Voltaje crítico de corte / Raíz (V):</label>
-        <input type="number" id="vCrit" value="3.50" step="0.01">
-        <label>Corriente constante de descarga (A):</label>
-        <input type="number" id="corr" value="2.00" step="0.01">
+        <input type="number" id="tInt" value="1800">
+        <label>Voltaje objetivo para bisección (V):</label>
+        <input type="number" id="vObj" value="3.80" step="0.01">
+        <label>Corriente promedio de descarga (mA):</label>
+        <input type="number" id="corr" value="800" step="1">
+        <label>Capacidad de la batería (mAh) - opcional:</label>
+        <input type="number" id="cap" value="4000" step="1">
       </section>
 
       <section>
         <h3>🔢 3. Métodos Numéricos</h3>
         <button class="btn b1" onclick="metodoLagrange()">1. Interpolación de Lagrange</button>
         <button class="btn b2" onclick="metodoSpline()">2. Splines Cúbicos Naturales</button>
-        <button class="btn b3" onclick="metodoBiseccion()">3. Búsqueda de Raíces (Corte)</button>
+        <button class="btn b3" onclick="metodoBiseccion()">3. Bisección (Tiempo a un voltaje)</button>
         <button class="btn b4" onclick="metodoDiferencias()">4. Diferencias Finitas (dV/dt)</button>
         <button class="btn b5" onclick="metodoSimpson()">5. Integración Simpson 1/3 (Wh)</button>
       </section>
@@ -97,7 +107,8 @@
 </div>
 
 <script>
-let T = [], V = [], chart = null, nombreArchivo = "";
+let T = [], V = [];
+let rawFilas = [], chart = null, nombreArchivo = "", spline = null;
 
 /* ---------- UTILIDADES ---------- */
 const $ = id => document.getElementById(id);
@@ -107,6 +118,7 @@ function hayDatos(){
   if(T.length < 3){ log('<span class="err">&gt; [ERROR] Primero carga un archivo con al menos 3 puntos.</span>'); return false; }
   return true;
 }
+const num = x => parseFloat(String(x).replace(',','.'));
 
 /* ---------- CARGA DE ARCHIVO ---------- */
 $('file').addEventListener('change', e => {
@@ -116,8 +128,8 @@ $('file').addEventListener('change', e => {
   reader.onload = ev => {
     try{
       const wb = XLSX.read(ev.target.result, {type:'array'});
-      const filas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1});
-      procesarFilas(filas);
+      rawFilas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1});
+      procesarFilas();
     }catch(err){
       log('<span class="err">&gt; [ERROR] No se pudo leer el archivo.</span>');
     }
@@ -125,22 +137,33 @@ $('file').addEventListener('change', e => {
   reader.readAsArrayBuffer(f);
 });
 
-function procesarFilas(filas){
-  const datos = [];
-  filas.forEach(r => {
-    const v = parseFloat(String(r[0]).replace(',','.')); // Columna 1 = Voltaje
-    const t = parseFloat(String(r[1]).replace(',','.')); // Columna 2 = Tiempo
-    if(!isNaN(t) && !isNaN(v)) datos.push([t,v]);
+function reprocesar(){ if(rawFilas.length) procesarFilas(); }
+
+function procesarFilas(){
+  const factor = parseFloat($('unidad').value);   // convierte a segundos
+  let datos = [];
+  rawFilas.forEach(r => {
+    const v = num(r[0]), t = num(r[1]);           // Col 1 = Voltaje, Col 2 = Tiempo
+    if(!isNaN(t) && !isNaN(v)) datos.push([t*factor, v]);
   });
   datos.sort((a,b)=>a[0]-b[0]);
+  datos = datos.filter((d,k)=> k===0 || d[0] !== datos[k-1][0]);   // quitar tiempos repetidos
+
   T = datos.map(d=>d[0]); V = datos.map(d=>d[1]);
   $('npts').textContent = T.length;
+  spline = null;
+
   if(T.length < 3){
     log('<span class="err">&gt; [ERROR] Archivo inválido: se necesitan columnas Voltaje y Tiempo (mínimo 3 puntos).</span>');
     T = []; V = []; dibujar();
     return;
   }
-  log(`<span class="ok">&gt; [CARGA EXITOSA]</span> Archivo "${nombreArchivo}" procesado (${T.length} puntos).`);
+  spline = buildSpline(T, V);
+  log(`<span class="ok">&gt; [CARGA EXITOSA]</span> Archivo "${nombreArchivo}" procesado (${T.length} puntos, rango ${T[0].toFixed(0)}–${T[T.length-1].toFixed(0)} s).`);
+  log(`&gt; Rango de voltaje en tus datos: ${Math.min(...V).toFixed(3)} V a ${Math.max(...V).toFixed(3)} V`);
+  const dts = T.slice(1).map((t,k)=>t-T[k]);
+  if(Math.max(...dts) - Math.min(...dts) > 1e-6*Math.max(...dts))
+    log('<span class="muted">&gt; Aviso: tiempos no equiespaciados. Simpson re-muestrea con el spline y las diferencias finitas usan el paso real de cada tramo.</span>');
   dibujar();
 }
 
@@ -150,13 +173,13 @@ function dibujar(extra){
   const datasets = [{
     label:'Voltaje Experimental (V)', data:T.map((t,i)=>({x:t,y:V[i]})),
     borderColor:'#38bdf8', backgroundColor:'rgba(56,189,248,.15)', fill:true,
-    tension:.3, pointRadius:3, pointBackgroundColor:'#38bdf8'
+    tension:.3, pointRadius:T.length>80?0:3, pointBackgroundColor:'#38bdf8'
   }];
   if(extra) datasets.push(extra);
   chart = new Chart($('grafico'), {
     type:'line', data:{datasets},
     options:{
-      responsive:true, maintainAspectRatio:false,
+      responsive:true, maintainAspectRatio:false, animation:false,
       scales:{
         x:{type:'linear', title:{display:true,text:'Tiempo (s)',color:'#8a9bb3'}, ticks:{color:'#8a9bb3'}, grid:{color:'#1f2f4a'}},
         y:{title:{display:true,text:'Voltaje (V)',color:'#8a9bb3'}, ticks:{color:'#8a9bb3'}, grid:{color:'#1f2f4a'}}
@@ -183,94 +206,114 @@ function metodoLagrange(){
   if(!hayDatos()) return;
   const t = parseFloat($('tInt').value), y = lagrange(t);
   log(`<span class="tag">&gt; [LAGRANGE]</span> Para t = ${t} s -> Voltaje estimado = ${y.toFixed(4)} V`);
+  if(T.length > 15) log('<span class="muted">&gt; Aviso: con muchos puntos Lagrange se vuelve inestable (fenómeno de Runge). Compara con el Spline.</span>');
   marcar(t,y,'#facc15','Lagrange');
 }
 
 /* ---------- 2. SPLINES CÚBICOS NATURALES ---------- */
-function calcularSpline(){
-  const n = T.length, h=[], M = new Array(n).fill(0);
-  for(let i=0;i<n-1;i++) h[i] = T[i+1]-T[i];
-  const a=[],b=[],c=[],d=[];
+function buildSpline(X, Y){
+  const n = X.length, h=[], M = new Array(n).fill(0);
+  for(let i=0;i<n-1;i++) h[i] = X[i+1]-X[i];
+  const a=[],b=[],c=[],d=[],cp=[],dp=[];
   for(let i=1;i<n-1;i++){
     a[i]=h[i-1]; b[i]=2*(h[i-1]+h[i]); c[i]=h[i];
-    d[i]=6*((V[i+1]-V[i])/h[i] - (V[i]-V[i-1])/h[i-1]);
+    d[i]=6*((Y[i+1]-Y[i])/h[i] - (Y[i]-Y[i-1])/h[i-1]);
   }
-  // Algoritmo de Thomas
-  const cp=[],dp=[];
-  for(let i=1;i<n-1;i++){
+  for(let i=1;i<n-1;i++){            // Algoritmo de Thomas
     const den = b[i] - (i>1 ? a[i]*cp[i-1] : 0);
     cp[i] = c[i]/den;
     dp[i] = (d[i] - (i>1 ? a[i]*dp[i-1] : 0))/den;
   }
   for(let i=n-2;i>=1;i--) M[i] = dp[i] - (i<n-2 ? cp[i]*M[i+1] : 0);
-  return {M,h};
-}
-function evalSpline(x){
-  const {M,h} = calcularSpline();
-  let i = 0;
-  while(i < T.length-2 && x > T[i+1]) i++;
-  const dx1 = T[i+1]-x, dx0 = x-T[i];
-  const val = M[i]*dx1**3/(6*h[i]) + M[i+1]*dx0**3/(6*h[i])
-            + (V[i]/h[i] - M[i]*h[i]/6)*dx1 + (V[i+1]/h[i] - M[i+1]*h[i]/6)*dx0;
-  return {val,i};
+  return x => {
+    let i = 0;
+    while(i < n-2 && x > X[i+1]) i++;
+    const dx1 = X[i+1]-x, dx0 = x-X[i];
+    const val = M[i]*dx1**3/(6*h[i]) + M[i+1]*dx0**3/(6*h[i])
+              + (Y[i]/h[i] - M[i]*h[i]/6)*dx1 + (Y[i+1]/h[i] - M[i+1]*h[i]/6)*dx0;
+    return {val,i};
+  };
 }
 function metodoSpline(){
   if(!hayDatos()) return;
-  const t = parseFloat($('tInt').value), r = evalSpline(t);
+  const t = parseFloat($('tInt').value), r = spline(t);
   log(`<span class="tag">&gt; [SPLINES CÚBICOS]</span> Tramo [${T[r.i]}, ${T[r.i+1]}] en t = ${t} s -> Voltaje = ${r.val.toFixed(4)} V`);
+  if(t < T[0] || t > T[T.length-1]) log('<span class="muted">&gt; Aviso: t está fuera del rango de datos (extrapolación, poco confiable).</span>');
   marcar(t,r.val,'#34d399','Spline');
 }
 
-/* ---------- 3. BISECCIÓN (raíz de S(t) - Vcorte) ---------- */
+/* ---------- 3. BISECCIÓN: tiempo en que V(t) = voltaje objetivo ---------- */
 function metodoBiseccion(){
   if(!hayDatos()) return;
-  const vc = parseFloat($('vCrit').value);
-  const f = t => evalSpline(t).val - vc;
-  let a=null,b=null; const N=1000, t0=T[0], tf=T[T.length-1];
+  const vo = parseFloat($('vObj').value);
+  const vmin = Math.min(...V), vmax = Math.max(...V);
+  if(isNaN(vo) || vo < vmin || vo > vmax){
+    log(`<span class="err">&gt; [BISECCIÓN]</span> El voltaje objetivo ${vo} V está fuera del rango de tus datos (${vmin.toFixed(3)} V a ${vmax.toFixed(3)} V). Elige un valor dentro de ese rango.`);
+    return;
+  }
+  const f = t => spline(t).val - vo;
+
+  // 1) Buscar un intervalo [a,b] con cambio de signo (primer cruce)
+  let a=null, b=null; const N=2000, t0=T[0], tf=T[T.length-1];
   for(let k=0;k<N;k++){
     const x1=t0+(tf-t0)*k/N, x2=t0+(tf-t0)*(k+1)/N;
     if(f(x1)*f(x2) <= 0){ a=x1; b=x2; break; }
   }
-  if(a===null){ log(`<span class="err">&gt; [RAÍZ]</span> La curva nunca cruza ${vc} V en el rango de datos.`); return; }
-  let it=0;
-  while((b-a)/2 > 1e-6 && it<100){
-    const m=(a+b)/2;
+  if(a===null){ log(`<span class="err">&gt; [BISECCIÓN]</span> La curva no cruza ${vo} V en el rango de datos.`); return; }
+
+  // 2) Bisección
+  const tol = 1e-6; let it=0, m=a;
+  while((b-a)/2 > tol && it<100){
+    m=(a+b)/2;
     if(f(a)*f(m) <= 0) b=m; else a=m;
     it++;
   }
   const raiz=(a+b)/2;
-  log(`<span class="tag">&gt; [RAÍZ HISTÓRICA - BISECCIÓN]</span> La batería cayó a ${vc.toFixed(2)} V en t = ${raiz.toFixed(2)} s (${(raiz/60).toFixed(2)} min). Iteraciones: ${it}`);
-  marcar(raiz,vc,'#ef4444','Voltaje de corte');
+  log(`<span class="tag">&gt; [BISECCIÓN]</span> V(t) = ${vo.toFixed(3)} V se alcanza en t = ${raiz.toFixed(2)} s (${(raiz/60).toFixed(2)} min = ${(raiz/3600).toFixed(3)} h).`);
+  log(`&gt; • Iteraciones: ${it} | Error estimado &lt; ${tol} s | Tiempo desde el inicio: ${((raiz-t0)/60).toFixed(2)} min`);
+  marcar(raiz,vo,'#ef4444','Voltaje objetivo');
 }
 
-/* ---------- 4. DIFERENCIAS FINITAS ---------- */
+/* ---------- 4. DIFERENCIAS FINITAS (paso real de cada tramo) ---------- */
 function metodoDiferencias(){
   if(!hayDatos()) return;
-  const n=T.length, h=T[1]-T[0], m=Math.floor(n/2);
-  const prog = (V[1]-V[0])/h;
-  const cent = (V[m+1]-V[m-1])/(2*h);
-  const regr = (V[n-1]-V[n-2])/h;
-  log(`<span class="tag">&gt; [DIFERENCIAS FINITAS]</span> Tasa dV/dt (h = ${h} s)`);
-  log(`&gt; • Inicial (Progresiva) t=${T[0]}s: ${prog.toFixed(6)} V/s`);
-  log(`&gt; • Intermedio (Centrada) t=${T[m]}s: ${cent.toFixed(6)} V/s`);
-  log(`&gt; • Final (Regresiva) t=${T[n-1]}s: ${regr.toFixed(6)} V/s`);
+  const n=T.length, m=Math.floor(n/2);
+  const prog = (V[1]-V[0])/(T[1]-T[0]);
+  const cent = (V[m+1]-V[m-1])/(T[m+1]-T[m-1]);
+  const regr = (V[n-1]-V[n-2])/(T[n-1]-T[n-2]);
+  log(`<span class="tag">&gt; [DIFERENCIAS FINITAS]</span> Tasa dV/dt`);
+  log(`&gt; • Inicial (Progresiva) t=${T[0].toFixed(0)}s: ${prog.toExponential(3)} V/s`);
+  log(`&gt; • Intermedio (Centrada) t=${T[m].toFixed(0)}s: ${cent.toExponential(3)} V/s`);
+  log(`&gt; • Final (Regresiva) t=${T[n-1].toFixed(0)}s: ${regr.toExponential(3)} V/s`);
 }
 
-/* ---------- 5. SIMPSON 1/3 ---------- */
+/* ---------- 5. SIMPSON 1/3 (corriente promedio) ---------- */
 function metodoSimpson(){
   if(!hayDatos()) return;
-  const I = parseFloat($('corr').value), n=T.length-1, h=T[1]-T[0];
-  let N=n;
-  if(n%2!==0) N=n-1;  // Simpson requiere subintervalos pares
-  let s = V[0]+V[N];
-  for(let i=1;i<N;i++) s += (i%2===0 ? 2 : 4)*V[i];
-  let integral = (h/3)*s;
-  if(n%2!==0) integral += (V[n-1]+V[n])/2*(T[n]-T[n-1]); // último tramo: trapecio
-  const joules = integral*I, wh = joules/3600;
-  log(`<span class="tag">&gt; [SIMPSON 1/3]</span> Integral = ${integral.toFixed(2)} V·s | Energía = ${joules.toFixed(2)} J (${wh.toFixed(4)} Wh)`);
+  const Iprom = parseFloat($('corr').value)/1000;        // A (promedio)
+  const cap = parseFloat($('cap').value);                // mAh
+  if(isNaN(Iprom) || Iprom <= 0){
+    log('<span class="err">&gt; [SIMPSON]</span> Ingresa una corriente promedio válida (mA).'); return;
+  }
+  const N = 1000, t0 = T[0], tf = T[T.length-1], h = (tf-t0)/N;
+  const fV = t => spline(t).val;
+
+  let s = fV(t0) + fV(tf);
+  for(let k=1;k<N;k++) s += (k%2===0 ? 2 : 4)*fV(t0+k*h);
+  const intV = (h/3)*s;                                   // V·s
+
+  const joules = intV*Iprom;                              // E = I · ∫V dt
+  const wh = joules/3600;
+  const mAhUsados = Iprom*(tf-t0)/3600*1000;
+
+  log(`<span class="tag">&gt; [SIMPSON 1/3]</span> Integral V·dt = ${intV.toFixed(2)} V·s`);
+  log(`&gt; • Energía entregada = ${joules.toFixed(2)} J (${wh.toFixed(4)} Wh) con I promedio = ${(Iprom*1000).toFixed(0)} mA`);
+  log(`&gt; • Carga consumida = ${mAhUsados.toFixed(1)} mAh` +
+      (cap>0 ? ` (${(100*mAhUsados/cap).toFixed(1)} % de ${cap} mAh)` : ''));
+  log(`&gt; • Duración analizada = ${((tf-t0)/3600).toFixed(3)} h`);
 }
 
-/* ---------- INICIO: gráfico vacío, sin datos ---------- */
+/* ---------- INICIO ---------- */
 dibujar();
 log('<span class="muted">&gt; Esperando archivo... Sube un .xlsx o .csv con Voltaje (col. 1) y Tiempo (col. 2).</span>');
 </script>
