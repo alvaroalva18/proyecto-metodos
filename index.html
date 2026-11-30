@@ -54,7 +54,7 @@
     <div class="panel">
       <section>
         <h3>📁 1. Carga de Telemetría</h3>
-        <small style="font-size:11px;color:#8a9bb3">Sube tu Excel (.xlsx o .csv) con columnas Tiempo y Voltaje.</small>
+        <small style="font-size:11px;color:#8a9bb3">Sube tu Excel (.xlsx o .csv) con columnas Voltaje y Tiempo.</small>
         <input type="file" id="file" accept=".xlsx,.xls,.csv" style="margin-top:8px">
         <div class="pts">Puntos validados: <b id="npts">0</b></div>
         <button class="clear" style="margin-top:8px" onclick="cargarEjemplo()">Cargar datos de ejemplo</button>
@@ -125,14 +125,14 @@ $('file').addEventListener('change', e => {
 function procesarFilas(filas){
   const datos = [];
   filas.forEach(r => {
-    const t = parseFloat(String(r[0]).replace(',','.'));
-    const v = parseFloat(String(r[1]).replace(',','.'));
+    const v = parseFloat(String(r[0]).replace(',','.')); // Columna 1 = Voltaje
+    const t = parseFloat(String(r[1]).replace(',','.')); // Columna 2 = Tiempo
     if(!isNaN(t) && !isNaN(v)) datos.push([t,v]);
   });
   datos.sort((a,b)=>a[0]-b[0]);
   T = datos.map(d=>d[0]); V = datos.map(d=>d[1]);
   $('npts').textContent = T.length;
-  if(T.length < 3){ log('<span class="err">&gt; [ERROR] Archivo inválido: se necesitan columnas Tiempo y Voltaje.</span>'); return; }
+  if(T.length < 3){ log('<span class="err">&gt; [ERROR] Archivo inválido: se necesitan columnas Voltaje y Tiempo.</span>'); return; }
   log(`<span class="ok">&gt; [CARGA EXITOSA]</span> Archivo "${nombreArchivo}" procesado (${T.length} puntos).`);
   dibujar();
 }
@@ -141,7 +141,7 @@ function cargarEjemplo(){
   const t = [0,300,600,900,1200,1500,1800,2100,2400,2700,3000,3300,3600];
   const v = [4.16,4.02,3.94,3.88,3.83,3.79,3.75,3.71,3.66,3.60,3.51,3.38,3.15];
   nombreArchivo = "descarga_liion_ejemplo.csv";
-  procesarFilas(t.map((x,i)=>[x,v[i]]));
+  procesarFilas(v.map((x,i)=>[x,t[i]]));   // [Voltaje, Tiempo]
 }
 
 /* ---------- GRÁFICO ---------- */
