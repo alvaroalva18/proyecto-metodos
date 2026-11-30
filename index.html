@@ -29,14 +29,23 @@
   .btn:hover{filter:brightness(1.15);transform:translateX(2px)}
   .b1{background:#0288d1}.b2{background:#00897b}.b3{background:#7c3aed}
   .b4{background:#059669}.b5{background:#d97706}
-  .chart-box{height:300px;position:relative}
-  .chart-box.small{height:240px}
+  /* gráficos con fondo claro, como la página de referencia */
+  .chart-box{height:320px;position:relative;background:#fff;border-radius:8px;padding:10px}
+  .chart-box.small{height:250px}
   #console{background:#0b1424;border:1px solid #24344f;border-radius:6px;height:190px;overflow-y:auto;
     padding:10px;font-family:Consolas,monospace;font-size:12px;line-height:1.7}
   .ok{color:#4ade80}.tag{color:#29b6f6}.err{color:#f87171}.muted{color:#8a9bb3}
   .head{display:flex;justify-content:space-between;align-items:center}
   .clear{background:#2a3b57;color:#cfd8e3;border:none;padding:4px 12px;border-radius:4px;font-size:11px;cursor:pointer}
   .right{display:flex;flex-direction:column;gap:16px}
+  /* tablas claras */
+  .tbl-wrap{max-height:240px;overflow:auto;border:1px solid #e2e8f0;border-radius:6px;background:#fff}
+  table{width:100%;border-collapse:collapse;font-size:13px;color:#1e293b}
+  th{background:#f1f5f9;padding:9px;border-bottom:1px solid #e2e8f0;position:sticky;top:0}
+  td{padding:8px;text-align:center;border-bottom:1px solid #e2e8f0}
+  td.der{color:#059669;font-weight:bold}
+  #areaBox{display:none;margin-top:12px;text-align:center;font-size:15px;color:#e3ecf7;line-height:1.8}
+  #areaBox b{color:#fbbf24}
   @media(max-width:850px){.layout{grid-template-columns:1fr}}
 </style>
 </head>
@@ -95,11 +104,34 @@
       <div class="panel">
         <h3 id="tit1">📈 Curva Experimental de Descarga (V vs t)</h3>
         <div class="chart-box"><canvas id="g1"></canvas></div>
+        <div id="areaBox"></div>
       </div>
+
       <div class="panel" id="panel2" style="display:none">
         <h3 id="tit2">Gráfico complementario</h3>
         <div class="chart-box small"><canvas id="g2"></canvas></div>
       </div>
+
+      <div class="panel" id="panelDatos" style="display:none">
+        <h3>📋 Datos Cargados</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>X (Columna 1) - Voltaje (V)</th><th>Y (Columna 2) - Tiempo (s)</th></tr></thead>
+            <tbody id="tbDatos"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="panelDeriv" style="display:none">
+        <h3>📐 Derivadas Aproximadas</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>t (s)</th><th>V (V)</th><th>f'(t) = dV/dt (V/s)</th><th>Fórmula</th></tr></thead>
+            <tbody id="tbDeriv"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="panel">
         <div class="head">
           <h3 style="border:none;margin:0">📟 Consola de Resultados Analíticos</h3>
@@ -129,21 +161,27 @@ function muestrear(f, a, b, n){
   const out=[]; for(let k=0;k<=n;k++){ const x=a+(b-a)*k/n; out.push({x, y:f(x)}); } return out;
 }
 
-/* ---------- MOTOR DE GRÁFICOS ---------- */
+/* ---------- MOTOR DE GRÁFICOS (estilo claro) ---------- */
 function pintar(id, datasets, o={}){
   if(charts[id]) charts[id].destroy();
-  const col = '#8a9bb3', grid = '#1f2f4a';
+  const txt='#475569', grid='#e5e7eb';
+  const scales = {
+    x:{type:'linear', title:{display:true,text:o.xLabel||'Tiempo (s)',color:txt}, ticks:{color:txt}, grid:{color:grid}},
+    y:{type:o.yType||'linear', min:o.yMin, max:o.yMax, position:'left',
+       title:{display:true,text:o.yLabel||'Voltaje (V)',color:o.yColor||txt}, ticks:{color:o.yColor||txt}, grid:{color:grid}}
+  };
+  if(o.y1){
+    scales.y1 = {type:'linear', position:'right',
+      title:{display:true,text:o.y1.label,color:o.y1.color}, ticks:{color:o.y1.color},
+      grid:{drawOnChartArea:false}};
+  }
   charts[id] = new Chart($(id), {
     type:'line', data:{datasets},
     options:{
       responsive:true, maintainAspectRatio:false, animation:false,
       interaction:{mode:'nearest', intersect:false},
-      scales:{
-        x:{type:'linear', title:{display:true,text:o.xLabel||'Tiempo (s)',color:col}, ticks:{color:col}, grid:{color:grid}},
-        y:{type:o.yType||'linear', min:o.yMin, max:o.yMax,
-           title:{display:true,text:o.yLabel||'Voltaje (V)',color:col}, ticks:{color:col}, grid:{color:grid}}
-      },
-      plugins:{legend:{labels:{color:'#cfd8e3', usePointStyle:true}}}
+      scales,
+      plugins:{legend:{position:'right', labels:{color:'#334155', usePointStyle:true, boxWidth:8, font:{size:11}}}}
     }
   });
 }
@@ -152,25 +190,30 @@ const serieLinea = (label, data, color, extra={}) => ({label, data, borderColor:
 const serieDatos = (label, x, y, color, r=4) => ({label, data:x.map((t,i)=>({x:t,y:y[i]})), showLine:false,
   pointRadius:r, pointBackgroundColor:color, borderColor:color});
 const serieMarca = (label, x, y, color) => ({label, data:[{x,y}], showLine:false, pointRadius:9,
-  pointStyle:'rectRot', pointBackgroundColor:color, borderColor:'#fff', borderWidth:2});
+  pointStyle:'rectRot', pointBackgroundColor:color, borderColor:'#1e293b', borderWidth:2});
 
 function titulos(t1, t2){
   $('tit1').textContent = t1;
   $('panel2').style.display = t2 ? 'block' : 'none';
   if(t2) $('tit2').textContent = t2;
+  $('panelDeriv').style.display = 'none';
+  $('areaBox').style.display = 'none';
 }
 function limitesV(){
   const mn=Math.min(...V), mx=Math.max(...V), m=(mx-mn)*0.15||0.1;
   return {yMin:mn-m, yMax:mx+m};
 }
-
 function graficoBase(){
   titulos('📈 Curva Experimental de Descarga (V vs t)');
   if(charts.g2){ charts.g2.destroy(); charts.g2=null; }
   pintar('g1', [
-    serieLinea('Voltaje Experimental (V)', T.map((t,i)=>({x:t,y:V[i]})), '#38bdf8',
-      {fill:'start', backgroundColor:'rgba(56,189,248,.15)', pointRadius:T.length>80?0:3})
+    serieLinea('Voltaje experimental', T.map((t,i)=>({x:t,y:V[i]})), '#e11d48',
+      {pointRadius:T.length>80?0:4, pointBackgroundColor:'#e11d48'})
   ], limitesV());
+}
+function tablaDatos(){
+  $('tbDatos').innerHTML = T.map((t,i)=>`<tr><td>${V[i]}</td><td>${t}</td></tr>`).join('');
+  $('panelDatos').style.display = 'block';
 }
 
 /* ---------- CARGA DE ARCHIVO ---------- */
@@ -203,11 +246,12 @@ function procesarFilas(){
   spline = null;
   if(T.length < 3){
     log('<span class="err">&gt; [ERROR] Archivo inválido: se necesitan columnas Voltaje y Tiempo (mínimo 3 puntos).</span>');
-    T = []; V = []; pintar('g1', []); return;
+    T = []; V = []; pintar('g1', []); $('panelDatos').style.display='none'; return;
   }
   spline = buildSpline(T, V);
   log(`<span class="ok">&gt; [CARGA EXITOSA]</span> Archivo "${nombreArchivo}" procesado (${T.length} puntos, rango ${T[0].toFixed(0)}–${T[T.length-1].toFixed(0)} s).`);
   log(`&gt; Rango de voltaje en tus datos: ${Math.min(...V).toFixed(3)} V a ${Math.max(...V).toFixed(3)} V`);
+  tablaDatos();
   graficoBase();
 }
 
@@ -226,11 +270,12 @@ function metodoLagrange(){
   const t = parseFloat($('tInt').value), y = lagrange(t);
   log(`<span class="tag">&gt; [LAGRANGE]</span> Para t = ${t} s -> Voltaje estimado = ${y.toFixed(4)} V`);
   if(T.length > 15) log('<span class="muted">&gt; Aviso: con muchos puntos Lagrange oscila (fenómeno de Runge). Compara con el Spline.</span>');
-  titulos('📈 Interpolación de Lagrange: polinomio vs datos');
+  titulos('📈 Interpolación de Lagrange');
+  if(charts.g2){ charts.g2.destroy(); charts.g2=null; }
   pintar('g1', [
-    serieLinea('Polinomio de Lagrange', muestrear(lagrange, T[0], T[T.length-1], 400), '#facc15'),
-    serieDatos('Datos experimentales', T, V, '#38bdf8'),
-    serieMarca(`P(${t}) = ${y.toFixed(4)} V`, t, y, '#f97316')
+    serieLinea('Polinomio de Lagrange', muestrear(lagrange, T[0], T[T.length-1], 400), '#8b5cf6'),
+    serieDatos('Datos originales', T, V, '#e11d48'),
+    serieMarca(`P(${t}) = ${y.toFixed(4)} V`, t, y, '#f59e0b')
   ], limitesV());
 }
 
@@ -263,16 +308,16 @@ function metodoSpline(){
   const t = parseFloat($('tInt').value), r = spline(t);
   log(`<span class="tag">&gt; [SPLINES CÚBICOS]</span> Tramo [${T[r.i]}, ${T[r.i+1]}] en t = ${t} s -> Voltaje = ${r.val.toFixed(4)} V`);
   if(t < T[0] || t > T[T.length-1]) log('<span class="muted">&gt; Aviso: t está fuera del rango de datos (extrapolación, poco confiable).</span>');
-  titulos('📈 Splines Cúbicos Naturales: curva suave por tramos', 'Comparación Lagrange vs Spline');
+  titulos('🔗 Splines Cúbicos Naturales', 'Comparación Lagrange vs Spline');
   pintar('g1', [
-    serieLinea('Spline cúbico natural', muestrear(x=>spline(x).val, T[0], T[T.length-1], 400), '#34d399'),
-    serieDatos('Datos experimentales (nodos)', T, V, '#38bdf8'),
-    serieMarca(`S(${t}) = ${r.val.toFixed(4)} V`, t, r.val, '#f97316')
+    serieLinea('Spline cúbico natural', muestrear(x=>spline(x).val, T[0], T[T.length-1], 400), '#059669'),
+    serieDatos('Datos originales (nodos)', T, V, '#e11d48'),
+    serieMarca(`S(${t}) = ${r.val.toFixed(4)} V`, t, r.val, '#f59e0b')
   ], limitesV());
   pintar('g2', [
-    serieLinea('Spline', muestrear(x=>spline(x).val, T[0], T[T.length-1], 300), '#34d399'),
-    serieLinea('Lagrange', muestrear(lagrange, T[0], T[T.length-1], 300), '#facc15', {borderDash:[6,4]}),
-    serieDatos('Datos', T, V, '#38bdf8', 3)
+    serieLinea('Spline', muestrear(x=>spline(x).val, T[0], T[T.length-1], 300), '#059669'),
+    serieLinea('Lagrange', muestrear(lagrange, T[0], T[T.length-1], 300), '#8b5cf6', {borderDash:[6,4]}),
+    serieDatos('Datos', T, V, '#e11d48', 3)
   ], limitesV());
 }
 
@@ -305,13 +350,13 @@ function metodoBiseccion(){
   log(`<span class="tag">&gt; [BISECCIÓN]</span> V(t) = ${vo.toFixed(3)} V se alcanza en t = ${raiz.toFixed(2)} s (${(raiz/60).toFixed(2)} min = ${(raiz/3600).toFixed(3)} h).`);
   log(`&gt; • Iteraciones: ${it} | Error estimado &lt; ${tol} s`);
 
-  titulos('📈 Bisección: instante en que V(t) alcanza el voltaje objetivo', '📉 Convergencia: error (b−a)/2 por iteración');
+  titulos('🎯 Bisección: instante en que V(t) alcanza el voltaje objetivo', '📉 Convergencia: error (b−a)/2 por iteración');
   pintar('g1', [
-    serieLinea('Spline V(t)', muestrear(x=>spline(x).val, t0, tf, 400), '#38bdf8'),
-    serieLinea(`Voltaje objetivo ${vo.toFixed(2)} V`, [{x:t0,y:vo},{x:tf,y:vo}], '#ef4444', {borderDash:[6,4], borderWidth:1.5}),
-    serieLinea(`t = ${raiz.toFixed(1)} s`, [{x:raiz,y:limitesV().yMin},{x:raiz,y:vo}], '#a78bfa', {borderDash:[3,3], borderWidth:1.5}),
-    {label:'Puntos medios evaluados', data:pasos, showLine:false, pointRadius:2, pointBackgroundColor:'#facc15', borderColor:'#facc15'},
-    serieMarca('Raíz encontrada', raiz, vo, '#ef4444')
+    serieLinea('Spline V(t)', muestrear(x=>spline(x).val, t0, tf, 400), '#2563eb'),
+    serieLinea(`Voltaje objetivo ${vo.toFixed(2)} V`, [{x:t0,y:vo},{x:tf,y:vo}], '#e11d48', {borderDash:[6,4], borderWidth:1.5}),
+    serieLinea(`t = ${raiz.toFixed(1)} s`, [{x:raiz,y:limitesV().yMin},{x:raiz,y:vo}], '#8b5cf6', {borderDash:[3,3], borderWidth:1.5}),
+    {label:'Puntos medios evaluados', data:pasos, showLine:false, pointRadius:2, pointBackgroundColor:'#f59e0b', borderColor:'#f59e0b'},
+    serieMarca('Raíz encontrada', raiz, vo, '#e11d48')
   ], limitesV());
   pintar('g2', [
     {label:'Error por iteración', data:errores, borderColor:'#7c3aed', backgroundColor:'#7c3aed',
@@ -319,36 +364,36 @@ function metodoBiseccion(){
   ], {xLabel:'Iteración', yLabel:'Error (s)', yType:'logarithmic'});
 }
 
-/* ---------- 4. DIFERENCIAS FINITAS ---------- */
+/* ---------- 4. DIFERENCIAS FINITAS (estilo de la página de referencia) ---------- */
 function metodoDiferencias(){
   if(!hayDatos()) return;
   const n=T.length, m=Math.floor(n/2);
-  const d = V.map((_,i)=>{
-    if(i===0) return (V[1]-V[0])/(T[1]-T[0]);                   // progresiva
-    if(i===n-1) return (V[n-1]-V[n-2])/(T[n-1]-T[n-2]);         // regresiva
-    return (V[i+1]-V[i-1])/(T[i+1]-T[i-1]);                     // centrada
+  const tipo = [], d = V.map((_,i)=>{
+    if(i===0){ tipo.push('Progresiva'); return (V[1]-V[0])/(T[1]-T[0]); }
+    if(i===n-1){ tipo.push('Regresiva'); return (V[n-1]-V[n-2])/(T[n-1]-T[n-2]); }
+    tipo.push('Centrada'); return (V[i+1]-V[i-1])/(T[i+1]-T[i-1]);
   });
   log(`<span class="tag">&gt; [DIFERENCIAS FINITAS]</span> Tasa dV/dt`);
   log(`&gt; • Inicial (Progresiva) t=${T[0].toFixed(0)}s: ${d[0].toExponential(3)} V/s`);
   log(`&gt; • Intermedio (Centrada) t=${T[m].toFixed(0)}s: ${d[m].toExponential(3)} V/s`);
   log(`&gt; • Final (Regresiva) t=${T[n-1].toFixed(0)}s: ${d[n-1].toExponential(3)} V/s`);
 
-  titulos('📈 Voltaje con los puntos donde se deriva', '📉 Derivada dV/dt (diferencias finitas)');
+  titulos('📉 Diferencias Finitas');
+  if(charts.g2){ charts.g2.destroy(); charts.g2=null; }
+  // Una sola gráfica con dos ejes: datos originales (rosa) y derivada (verde punteada)
   pintar('g1', [
-    serieLinea('Voltaje (V)', T.map((t,i)=>({x:t,y:V[i]})), '#38bdf8'),
-    serieMarca('Progresiva (inicio)', T[0], V[0], '#22c55e'),
-    serieMarca('Centrada (medio)', T[m], V[m], '#facc15'),
-    serieMarca('Regresiva (final)', T[n-1], V[n-1], '#ef4444')
-  ], limitesV());
-  pintar('g2', [
-    serieLinea('dV/dt', T.map((t,i)=>({x:t,y:d[i]})), '#10b981', {pointRadius:2}),
-    serieMarca('Progresiva', T[0], d[0], '#22c55e'),
-    serieMarca('Centrada', T[m], d[m], '#facc15'),
-    serieMarca('Regresiva', T[n-1], d[n-1], '#ef4444')
-  ], {yLabel:'dV/dt (V/s)'});
+    serieLinea('Datos originales (V)', T.map((t,i)=>({x:t,y:V[i]})), '#e11d48',
+      {pointRadius:4, pointBackgroundColor:'#e11d48', yAxisID:'y'}),
+    serieLinea("Derivada f'(t) (V/s)", T.map((t,i)=>({x:t,y:d[i]})), '#059669',
+      {pointRadius:4, pointBackgroundColor:'#059669', borderDash:[6,4], yAxisID:'y1'})
+  ], {yLabel:'Voltaje (V)', yColor:'#e11d48', y1:{label:"f'(t) = dV/dt (V/s)", color:'#059669'}});
+
+  $('tbDeriv').innerHTML = T.map((t,i)=>
+    `<tr><td>${t.toFixed(0)}</td><td>${V[i].toFixed(4)}</td><td class="der">${d[i].toFixed(6)}</td><td>${tipo[i]}</td></tr>`).join('');
+  $('panelDeriv').style.display = 'block';
 }
 
-/* ---------- 5. SIMPSON 1/3 ---------- */
+/* ---------- 5. SIMPSON 1/3 (estilo de la página de referencia) ---------- */
 function metodoSimpson(){
   if(!hayDatos()) return;
   const Iprom = parseFloat($('corr').value)/1000;
@@ -375,15 +420,21 @@ function metodoSimpson(){
     E += (fV(xa)+fV(xb))/2*(xb-xa)*Iprom/3600;
     acum.push({x:xb, y:E});
   }
-  titulos(`📈 Simpson 1/3: área bajo V(t) = ${intV.toFixed(1)} V·s`, '🔋 Energía acumulada entregada (Wh)');
+
+  titulos('📊 Simpson 1/3', '🔋 Energía acumulada entregada (Wh)');
   pintar('g1', [
-    serieLinea('Spline V(t)', muestrear(fV, t0, tf, 400), '#f59e0b',
-      {fill:'start', backgroundColor:'rgba(245,158,11,.25)'}),
-    serieDatos('Datos experimentales', T, V, '#38bdf8', 3)
-  ], limitesV());
+    serieLinea('Área bajo V(t)', muestrear(fV, t0, tf, 400), '#8b5cf6',
+      {fill:'start', backgroundColor:'rgba(139,92,246,.25)'}),
+    serieDatos('Datos originales', T, V, '#8b5cf6', 3)
+  ], {yMin:0, yMax:Math.max(...V)*1.15});
   pintar('g2', [
     serieLinea('Energía acumulada (Wh)', acum, '#d97706', {fill:'start', backgroundColor:'rgba(217,119,6,.2)'})
   ], {yLabel:'Energía (Wh)'});
+
+  $('areaBox').innerHTML =
+    `Área Aproximada: <b>${intV.toFixed(6)} V·s</b><br>` +
+    `Energía: <b>${joules.toFixed(2)} J</b> (${wh.toFixed(4)} Wh) &nbsp;|&nbsp; Carga: <b>${mAhUsados.toFixed(1)} mAh</b>`;
+  $('areaBox').style.display = 'block';
 }
 
 /* ---------- INICIO ---------- */
