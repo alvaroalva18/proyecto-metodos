@@ -1,339 +1,589 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analizador Numérico Integral - FIEE UNMSM</title>
-    <script src="https://cloudflare.com"></script>
-    <script src="https://jsdelivr.net"></script>
-    <style>
-        body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; }
-        header { background-color: #1e293b; padding: 20px; border-bottom: 2px solid #334155; border-radius: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        h1 { color: #38bdf8; margin: 0; font-size: 24px; }
-        .badge { background-color: #0284c7; color: white; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; }
-        .grid-container { display: grid; grid-template-columns: 1fr; gap: 20px; }
-        @media(min-width: 900px) { .grid-container { grid-template-columns: 350px 1fr; } }
-        .panel { background-color: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; }
-        h3 { margin-top: 0; font-size: 16px; color: #e2e8f0; border-bottom: 1px solid #334155; padding-bottom: 8px; }
-        .input-group { margin-bottom: 12px; }
-        label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
-        input[type="number"] { background-color: #0f172a; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 6px; width: 100%; box-sizing: border-box; font-size: 14px; }
-        .btn { width: 100%; padding: 11px; margin-top: 8px; border: none; border-radius: 8px; font-weight: 600; color: white; cursor: not-allowed; opacity: 0.4; transition: 0.2s; font-size: 13px; text-align: left; padding-left: 15px; }
-        .btn-blue { background-color: #0284c7; }
-        .btn-teal { background-color: #0d9488; }
-        .btn-purple { background-color: #7c3aed; }
-        .btn-emerald { background-color: #059669; }
-        .btn-amber { background-color: #d97706; }
-        .active { opacity: 1 !important; cursor: pointer !important; }
-        .active:hover { filter: brightness(1.15); transform: translateX(3px); }
-        .console { background-color: #020617; border: 1px solid #334155; padding: 15px; border-radius: 8px; font-family: ui-monospace, monospace; color: #34d399; height: 200px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
-        .chart-box { background-color: #0f172a; border: 1px solid #334155; padding: 12px; border-radius: 8px; height: 300px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analizador de batería de celular | Métodos numéricos</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0b1220;--panel:#131f33;--panel2:#0d1728;--line:#293951;--text:#e8eef8;--muted:#9aabc2;--blue:#38bdf8;--green:#34d399;--amber:#fbbf24;--red:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#08111f,#101d32);color:var(--text);font-family:system-ui,Segoe UI,Arial,sans-serif;padding:24px}
+main{max-width:1200px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:clamp(22px,3vw,32px);margin:0;color:var(--blue)}
+header p{color:var(--muted);margin:6px 0 0}
+.tag{background:#123c58;color:#9be2ff;padding:8px 12px;border-radius:30px;font-size:12px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 12px 30px #0002}
+h2{font-size:17px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;margin:22px 0 10px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}
+input[type=number],input[type=file]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+input[type=file]{font-size:12px}
+button{border:0;border-radius:8px;padding:11px 13px;background:#087eae;color:white;font-weight:650;cursor:pointer;margin-top:8px}
+button:hover{filter:brightness(1.13)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btns{display:grid;gap:7px}
+.btns button{width:100%;text-align:left;margin:0}
+.secondary{background:#33445d}
+.green{background:#087e69}
+.purple{background:#6941b5}
+.amber{background:#a86608}
+.small{font-size:12px;color:var(--muted);line-height:1.5}
+.status{margin-top:10px;padding:10px;border-radius:8px;background:var(--panel2);font-size:13px;color:var(--muted)}
+.chart-wrap{height:350px;position:relative}
+.results{margin-top:18px;background:#07101d;border:1px solid var(--line);border-radius:10px;padding:14px;min-height:150px;max-height:300px;overflow:auto;font:13px/1.65 ui-monospace,Consolas,monospace;color:#a7f3d0;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+.note{border-left:3px solid var(--amber);padding:9px 12px;background:#392b132b;color:#e9d6a7;font-size:12px;line-height:1.5;margin-top:14px}
+@media(max-width:850px){
+body{padding:13px}
+.layout{grid-template-columns:1fr}
+.chart-wrap{height:290px}
+}
+</style>
 </head>
+
 <body>
+<main>
 
-    <header>
-        <div>
-            <h1>Analizador Numérico de Celdas de Energía</h1>
-            <p style="margin:4px 0 0 0; font-size:13px; color:#94a3b8;">Proyecto Métodos Numéricos | FIEE - UNMSM</p>
-        </div>
-        <span class="badge">Versión Final Integrada</span>
-    </header>
+<header>
+<div>
+<h1>Analizador numérico de batería</h1>
+<p>Curva experimental de descarga: voltaje (V) frente al tiempo (s)</p>
+</div>
+<span class="tag">Proyecto de Métodos Numéricos</span>
+</header>
 
-    <div class="grid-container">
-        <div class="panel">
-            <h3>📂 1. Carga de Telemetría</h3>
-            <p style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Sube tu Excel (.xlsx o .csv) con columnas Tiempo y Voltaje.</p>
-            <input type="file" id="excel-file" style="color:#f8fafc; font-size:13px; width:100%;" />
-            <p style="font-size:12px; margin-top:10px;">Puntos validados: <span id="row-count" style="color:#38bdf8; font-weight:bold;">0</span></p>
+<div class="layout">
 
-            <h3 style="margin-top:20px;">⚙️ 2. Parámetros de Entrada</h3>
-            <div class="input-group">
-                <label>Tiempo a interpolar (segundos):</label>
-                <input type="number" id="input-eval-x" value="450" step="1">
-            </div>
-            <div class="input-group">
-                <label>Voltaje crítico de corte / Raíz (V):</label>
-                <input type="number" id="input-corte-y" value="3.50" step="0.01">
-            </div>
-            <div class="input-group">
-                <label>Corriente constante de descarga (A):</label>
-                <input type="number" id="input-corriente" value="0.50" step="0.01">
-            </div>
+<section class="panel">
+<h2>1. Cargar mediciones</h2>
 
-            <h3 style="margin-top:20px;">🧮 3. Métodos Numéricos</h3>
-            <button id="btn-lagrange" class="btn btn-blue" disabled>1. Interpolación de Lagrange</button>
-            <button id="btn-splines" class="btn btn-teal" disabled>2. Splines Cúbicos Naturales</button>
-            <button id="btn-raices" class="btn btn-purple" disabled>3. Búsqueda de Raíces (Corte)</button>
-            <button id="btn-derivada" class="btn btn-emerald" disabled>4. Diferencias Finitas (dV/dt)</button>
-            <button id="btn-simpson" class="btn btn-amber" disabled>5. Integración Simpson 1/3 (Wh)</button>
-        </div>
+<label for="file">Archivo Excel (.xlsx, .xls) o CSV</label>
+<input id="file" type="file" accept=".xlsx,.xls,.csv">
 
-        <div class="panel">
-            <h3>📊 Curva Experimental de Descarga (V vs t)</h3>
-            <div class="chart-box">
-                <canvas id="canvasChart"></canvas>
-            </div>
-            
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px; border-bottom: 1px solid #334155; padding-bottom: 8px;">
-                <h3 style="margin:0; border:none; padding:0;">🖥️ Consola de Resultados Analíticos</h3>
-                <button onclick="limpiarConsola()" style="background:#334155; color:#e2e8f0; border:none; padding:4px 10px; border-radius:4px; font-size:11px; cursor:pointer;">Limpiar</button>
-            </div>
-            <div id="console-output" class="console" style="margin-top:10px;">
-                <p style="color:#64748b; margin:0;">> Sistema inicializado. Esperando archivo de datos experimentales...</p>
-            </div>
-        </div>
-    </div>
+<p class="small">
+El archivo debe tener dos columnas en este orden:
+<b>Voltaje_V</b> primero y <b>Tiempo_s</b> segundo.
+También se aceptan las dos columnas sin encabezado.
+</p>
 
-    <script>
-        let datosX = [];
-        let datosY = [];
-        let miGrafico = null;
+<button class="secondary" id="sample">Descargar plantilla CSV</button>
 
-        document.getElementById('excel-file').addEventListener('change', function(e) {
-            const file = e.target.files.item(0);
-            if (!file) return;
+<div class="status" id="status">
+Esperando archivo. Se necesitan al menos 3 mediciones válidas.
+</div>
 
-            const reader = new FileReader();
-            reader.onload = function(evt) {
-                datosX = []; datosY = [];
-                
-                try {
-                    const bytes = new Uint8Array(evt.target.result);
-                    const workbook = XLSX.read(bytes, {type: 'array', raw: true});
-                    const firstSheetName = workbook.SheetNames.at(0);
-                    const worksheet = workbook.Sheets[firstSheetName];
-                    const matriz = XLSX.utils.sheet_to_json(worksheet, {header: 1, defval: ""});
+<h3>2. Parámetros</h3>
 
-                    matriz.forEach(fila => {
-                        if (!fila || fila.length === 0) return;
-                        const cadena = fila.map(v => String(v).trim()).join(',');
-                        if (cadena.toUpperCase().includes("TIEM") || cadena.toUpperCase().includes("VOLT")) return;
-                        const nums = cadena.match(/[-+]?[0-9]*\.?[0-9]+/g);
-                        if (nums && nums.length >= 2) {
-                            const x = parseFloat(nums.at(0));
-                            const y = parseFloat(nums.at(1));
-                            if (!isNaN(x) && !isNaN(y)) { datosX.push(x); datosY.push(y); }
-                        }
-                    });
-                } catch (err) {}
+<label for="evalTime">Tiempo para interpolar (s)</label>
+<input id="evalTime" type="number" value="450" step="any">
 
-                if (datosX.length === 0) {
-                    try {
-                        const texto = new TextDecoder("utf-8").decode(evt.target.result);
-                        const lineas = texto.split(/\r?\n/);
-                        lineas.forEach(linea => {
-                            const limpio = linea.trim();
-                            if (!limpio || limpio.toUpperCase().includes("TIEM") || limpio.toUpperCase().includes("VOLT")) return;
-                            const partes = limpio.split(/[,;\t]/);
-                            if (partes.length >= 2) {
-                                const x = parseFloat(partes.at(0).trim());
-                                const y = parseFloat(partes.at(1).trim());
-                                if (!isNaN(x) && !isNaN(y)) { datosX.push(x); datosY.push(y); }
-                            }
-                        });
-                    } catch (err) {}
-                }
+<label for="cutoff">Voltaje de corte (V)</label>
+<input id="cutoff" type="number" value="3.5" step="any">
 
-                if (datosX.length >= 3) {
-                    document.getElementById('row-count').innerText = datosX.length;
-                    limpiarConsola();
-                    imprimirConsola('<span style="color:#38bdf8;">[CARGA EXITOSA]</span> Archivo "' + file.name + '" procesado (' + datosX.length + ' puntos).');
-                    document.querySelectorAll('.btn').forEach(btn => { btn.disabled = false; btn.classList.add('active'); });
-                    renderizarGrafica(datosX, datosY);
-                } else {
-                    alert("Error: El archivo debe contener al menos 3 filas válidas de Tiempo y Voltaje.");
-                }
-            };
-            reader.readAsArrayBuffer(file);
-        });
+<label for="current">Corriente de descarga (A)</label>
+<input id="current" type="number" value="0.5" min="0" step="any">
 
-        document.getElementById('btn-lagrange').addEventListener('click', function() {
-            const valX = parseFloat(document.getElementById('input-eval-x').value);
-            let resultado = 0;
-            const n = datosX.length;
+<h3>3. Ejecutar método</h3>
 
-            for (let i = 0; i < n; i++) {
-                let termino = datosY.at(i);
-                for (let j = 0; j < n; j++) {
-                    if (j !== i) {
-                        termino *= (valX - datosX.at(j)) / (datosX.at(i) - datosX.at(j));
-                    }
-                }
-                resultado += termino;
-            }
-            imprimirConsola('<span style="color:#38bdf8;">[LAGRANGE]</span> Para t = ' + valX + ' s -> Voltaje estimado = <b>' + resultado.toFixed(4) + ' V</b>');
-        });
+<div class="btns">
+<button id="lagrange" disabled>1. Interpolación de Lagrange</button>
+<button id="spline" class="green" disabled>2. Splines cúbicos naturales</button>
+<button id="roots" class="purple" disabled>3. Búsqueda de raíces / tiempo de corte</button>
+<button id="derivative" class="secondary" disabled>4. Diferencias finitas (dV/dt)</button>
+<button id="simpson" class="amber" disabled>5. Simpson 1/3 (energía)</button>
+</div>
 
-        document.getElementById('btn-splines').addEventListener('click', function() {
-            const valX = parseFloat(document.getElementById('input-eval-x').value);
-            const n = datosX.length - 1;
-            const dim = n + 1;
-    let h = [];
-for (let i = 0; i < n; i++) {
-h.push(datosX.at(i + 1) - datosX.at(i));
+<div class="note">
+La energía estimada supone corriente constante. La batería real tiene corriente variable y su voltaje depende de la carga, temperatura y estado de salud; este cálculo es una aproximación experimental.
+</div>
+</section>
+
+<section class="panel">
+<h2>Curva experimental de descarga</h2>
+
+<div class="chart-wrap">
+<canvas id="chart"></canvas>
+</div>
+
+<h2 style="margin-top:22px">Resultados de los métodos</h2>
+
+<div id="output" class="results">
+&gt; Sistema listo. Carga un archivo para comenzar.
+</div>
+
+<div id="dataTable"></div>
+</section>
+
+</div>
+</main>
+
+<script>
+'use strict';
+
+let xs=[], ys=[], chart=null;
+
+const $=id=>document.getElementById(id);
+const buttons=['lagrange','spline','roots','derivative','simpson'];
+
+function log(s){
+ $('output').textContent += '\n> '+s;
+ $('output').scrollTop=$('output').scrollHeight;
 }
-let A = new Array(dim * dim).fill(0);
-let B = new Array(dim).fill(0);
-A.fill(1, 0, 1);
-A[n * dim + n] = 1;
-for (let i = 1; i < n; i++) {
-A[i * dim + (i - 1)] = h.at(i - 1);
-A[i * dim + i] = 2 * (h.at(i - 1) + h.at(i));
-A[i * dim + (i + 1)] = h.at(i);
-B[i] = (3 / h.at(i)) * (datosY.at(i + 1) - datosY.at(i)) - (3 / h.at(i - 1)) * (datosY.at(i) - datosY.at(i - 1));
+
+function resetLog(s=''){
+ $('output').textContent=s;
 }
-let c = resolverSistemaLinealPlano(A, B, dim);
-let a = [...datosY];
-let b = new Array(n).fill(0);
-let d = new Array(n).fill(0);
-for (let i = 0; i < n; i++) {
-b[i] = (1 / h.at(i)) * (a.at(i + 1) - a.at(i)) - (h.at(i) / 3) * (2 * c.at(i) + c.at(i + 1));
-d[i] = (c.at(i + 1) - c.at(i)) / (3 * h.at(i));
+
+function parseNum(v){
+ if(typeof v==='number')return v;
+ if(v===null||v===undefined)return NaN;
+ return Number(String(v).trim().replace(',','.'));
 }
-let idx = n - 1;
-for (let i = 0; i < n; i++) {
-if (valX >= datosX.at(i) && valX <= datosX.at(i + 1)) {
-idx = i;
-break;
+
+function validateData(x,y){
+ if(x.length<3)throw Error('El archivo debe contener al menos 3 pares de datos.');
+
+ const pairs=x.map((v,i)=>[v,y[i]]).sort((a,b)=>a[0]-b[0]);
+
+ for(let i=0;i<pairs.length;i++){
+  if(!Number.isFinite(pairs[i][0])||!Number.isFinite(pairs[i][1]))
+   throw Error('Hay datos no numéricos.');
+
+  if(i&&pairs[i][0]===pairs[i-1][0])
+   throw Error('Los tiempos no pueden repetirse.');
+
+  if(i&&pairs[i][0]<pairs[i-1][0])
+   throw Error('Orden de tiempos inválido.');
+ }
+
+ return [pairs.map(p=>p[0]),pairs.map(p=>p[1])];
 }
+
+function readRows(rows){
+ let x=[],y=[];
+
+ // Primera columna = Voltaje (V).
+ // Segunda columna = Tiempo (s).
+
+ rows.forEach((r,i)=>{
+  if(!r||r.length<2)return;
+
+  let voltage=parseNum(r[0]);
+  let time=parseNum(r[1]);
+
+  if(Number.isFinite(time)&&Number.isFinite(voltage)){
+   x.push(time);
+   y.push(voltage);
+  }
+ });
+
+ return validateData(x,y);
 }
-let dx = valX - datosX.at(idx);
-let voltEst = a.at(idx) + b.at(idx) * dx + c.at(idx) * dx * dx + d.at(idx) * dx * dx * dx;
-imprimirConsola('[SPLINES CÚBICOS] Tramo [' + datosX.at(idx) + ', ' + datosX.at(idx + 1) + '] en t = ' + valX + ' s -> Voltaje = ' + voltEst.toFixed(4) + ' V');
+
+$('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+
+ try{
+  let rows;
+
+  if(f.name.toLowerCase().endsWith('.csv')){
+   const txt=await f.text();
+   rows=txt.split(/\r?\n/).map(line=>line.split(/[;,\t]/));
+  }else{
+   const data=await f.arrayBuffer();
+   const wb=XLSX.read(data,{type:'array'});
+   rows=XLSX.utils.sheet_to_json(
+    wb.Sheets[wb.SheetNames[0]],
+    {header:1,raw:true,defval:''}
+   );
+  }
+
+  // Ignorar encabezados y filas vacías.
+  const clean=rows.filter(r=>
+   r&&r.length>=2&&
+   !String(r[0]).toLowerCase().includes('volt')&&
+   !String(r[1]).toLowerCase().includes('tiem')
+  );
+
+  [xs,ys]=readRows(clean);
+
+  $('status').textContent=
+   `Archivo cargado: ${f.name}. ${xs.length} puntos válidos.`;
+
+  buttons.forEach(id=>$(id).disabled=false);
+
+  resetLog(`> Carga correcta: ${xs.length} mediciones.`);
+
+  drawChart();
+  showTable();
+
+ }catch(err){
+  xs=[];
+  ys=[];
+
+  buttons.forEach(id=>$(id).disabled=true);
+
+  $('status').textContent='No se pudo cargar: '+err.message;
+  resetLog('> Error: '+err.message);
+ }
 });
-document.getElementById('btn-raices').addEventListener('click', function() {
-const vCorte = parseFloat(document.getElementById('input-corte-y').value);
-const n = datosX.length;
-let cruceIdx = -1;
-for (let i = 0; i < n - 1; i++) {
-if ((datosY.at(i) - vCorte) * (datosY.at(i + 1) - vCorte) <= 0) {
-cruceIdx = i;
-break;
+
+function drawChart(extra=[]){
+ if(chart)chart.destroy();
+
+ chart=new Chart($('chart'),{
+  type:'scatter',
+  data:{
+   datasets:[
+    {
+     label:'Mediciones experimentales',
+     data:xs.map((x,i)=>({x,y:ys[i]})),
+     backgroundColor:'#fb7185',
+     borderColor:'#fb7185',
+     pointRadius:4
+    },
+    ...extra
+   ]
+  },
+  options:{
+   responsive:true,
+   maintainAspectRatio:false,
+   parsing:false,
+   plugins:{
+    legend:{labels:{color:'#e8eef8'}}
+   },
+   scales:{
+    x:{
+     type:'linear',
+     title:{
+      display:true,
+      text:'Tiempo (s)',
+      color:'#9aabc2'
+     },
+     ticks:{color:'#9aabc2'},
+     grid:{color:'#293951'}
+    },
+    y:{
+     title:{
+      display:true,
+      text:'Voltaje (V)',
+      color:'#9aabc2'
+     },
+     ticks:{color:'#9aabc2'},
+     grid:{color:'#293951'}
+    }
+   }
+  }
+ });
 }
+
+function showTable(){
+ $('dataTable').innerHTML=
+  '<table><thead><tr><th>Tiempo (s)</th><th>Voltaje (V)</th></tr></thead><tbody>'+
+  xs.map((x,i)=>`<tr><td>${x}</td><td>${ys[i]}</td></tr>`).join('')+
+  '</tbody></table>';
 }
-if (cruceIdx !== -1) {
-let a = datosX.at(cruceIdx);
-let b = datosX.at(cruceIdx + 1);
-let ya = datosY.at(cruceIdx) - vCorte;
-let yb = datosY.at(cruceIdx + 1) - vCorte;
-let m = (a + b) / 2;
-for (let iter = 0; iter < 50; iter++) {
-m = (a + b) / 2;
-let ym = ya + ((yb - ya) / (b - a)) * (m - a);
-if (Math.abs(ym) < 0.000001) break;
-if (ya * ym < 0) { b = m; yb = ym; } else { a = m; ya = ym; }
+
+function getEval(){
+ const v=Number($('evalTime').value);
+ if(!Number.isFinite(v))throw Error('Ingresa un tiempo válido.');
+ return v;
 }
-imprimirConsola('[RAÍZ HISTÓRICA - BISECCIÓN] La batería cayó a ' + vCorte + ' V en t = ' + m.toFixed(2) + ' s (' + (m / 60).toFixed(2) + ' min).');
-} else {
-const x1 = datosX.at(n - 2);
-const y1 = datosY.at(n - 2) - vCorte;
-const x2 = datosX.at(n - 1);
-const y2 = datosY.at(n - 1) - vCorte;
-const pendiente = (y2 - y1) / (x2 - x1);
-if (pendiente >= 0) {
-imprimirConsola('[RAÍZ] El voltaje no está descendiendo en el último tramo; no se puede predecir corte.');
-} else {
-const tCorte = x2 - (y2 / pendiente);
-imprimirConsola('[PREDICCIÓN DE RAÍZ] Alcanzará el corte de ' + vCorte + ' V en t = ' + tCorte.toFixed(1) + ' s (Autonomía total: ' + (tCorte / 60).toFixed(1) + ' min).');
+
+// 1. INTERPOLACIÓN DE LAGRANGE
+
+function lagrange(x){
+ let sum=0,n=xs.length;
+
+ for(let i=0;i<n;i++){
+  let term=ys[i];
+
+  for(let j=0;j<n;j++){
+   if(i!==j){
+    term*=(x-xs[j])/(xs[i]-xs[j]);
+   }
+  }
+
+  sum+=term;
+ }
+
+ return sum;
 }
+
+$('lagrange').onclick=()=>{
+ try{
+  let t=getEval();
+  let v=lagrange(t);
+
+  log(`LAGRANGE: V(${t} s) = ${v.toFixed(6)} V. Interpolación polinómica con todos los puntos.`);
+
+ }catch(e){
+  log('Error: '+e.message);
+ }
+};
+
+// 2. SPLINES CÚBICOS NATURALES
+
+function solveTridiagonal(lower,diag,upper,rhs){
+ const n=diag.length;
+ const c=upper.slice();
+ const d=rhs.slice();
+ const b=diag.slice();
+
+ for(let i=1;i<n;i++){
+  if(Math.abs(b[i-1])<1e-14)
+   throw Error('Sistema singular al calcular splines.');
+
+  let w=lower[i]/b[i-1];
+  b[i]-=w*c[i-1];
+  d[i]-=w*d[i-1];
+ }
+
+ let z=Array(n).fill(0);
+ z[n-1]=d[n-1]/b[n-1];
+
+ for(let i=n-2;i>=0;i--){
+  z[i]=(d[i]-c[i]*z[i+1])/b[i];
+ }
+
+ return z;
 }
-});
-document.getElementById('btn-derivada').addEventListener('click', function() {
-const n = datosX.length;
-const h = datosX.at(1) - datosX.at(0);
-imprimirConsola('[DIFERENCIAS FINITAS - Tasa dV/dt] (h = ' + h + ' s)');
-const dInicio = (datosY.at(1) - datosY.at(0)) / h;
-imprimirConsola('• Inicial (Progresiva) t=' + datosX.at(0) + 's: ' + dInicio.toFixed(6) + ' V/s');
-const mid = Math.floor(n / 2);
-const dCentro = (datosY.at(mid + 1) - datosY.at(mid - 1)) / (2 * h);
-imprimirConsola('• Intermedio (Centrada) t=' + datosX.at(mid) + 's: ' + dCentro.toFixed(6) + ' V/s');
-const dFinal = (datosY.at(n - 1) - datosY.at(n - 2)) / h;
-imprimirConsola('• Final (Regresiva) t=' + datosX.at(n - 1) + 's: ' + dFinal.toFixed(6) + ' V/s');
-});
-document.getElementById('btn-simpson').addEventListener('click', function() {
-const n = datosX.length;
-const h = datosX.at(1) - datosX.at(0);
-const corriente = parseFloat(document.getElementById('input-corriente').value);
-let sumaExtremos = datosY.at(0) + datosY.at(n - 1);
-let sumaImpares = 0;
-let sumaPares = 0;
-for (let i = 1; i < n - 1; i++) {
-if (i % 2 === 0) sumaPares += datosY.at(i);
-else sumaImpares += datosY.at(i);
+
+function splineCoefficients(){
+ const n=xs.length;
+
+ const h=xs.slice(0,-1).map((v,i)=>xs[i+1]-v);
+ const alpha=Array(n).fill(0);
+
+ for(let i=1;i<n-1;i++){
+  alpha[i]=
+   3*(ys[i+1]-ys[i])/h[i]-
+   3*(ys[i]-ys[i-1])/h[i-1];
+ }
+
+ const lower=Array(n).fill(0);
+ const diag=Array(n).fill(1);
+ const upper=Array(n).fill(0);
+ const rhs=Array(n).fill(0);
+
+ for(let i=1;i<n-1;i++){
+  lower[i]=h[i-1];
+  diag[i]=2*(h[i-1]+h[i]);
+  upper[i]=h[i];
+  rhs[i]=alpha[i];
+ }
+
+ const c=solveTridiagonal(lower,diag,upper,rhs);
+ const a=ys.slice();
+ const b=[],d=[];
+
+ for(let i=0;i<n-1;i++){
+  b[i]=(a[i+1]-a[i])/h[i]-
+       h[i]*(2*c[i]+c[i+1])/3;
+
+  d[i]=(c[i+1]-c[i])/(3*h[i]);
+ }
+
+ return {a,b,c,d,h};
 }
-const area = (h / 3) * (sumaExtremos + 4 * sumaImpares + 2 * sumaPares);
-const joules = area * corriente;
-const wh = joules / 3600;
-let aviso = ((n - 1) % 2 !== 0) ? ' (Nota: N-1 impar, precisión óptima requiere cantidad impar de filas)' : '';
-imprimirConsola('[SIMPSON 1/3] Integral = ' + area.toFixed(2) + ' V·s | Energía = ' + joules.toFixed(2) + ' J (' + wh.toFixed(4) + ' Wh)' + aviso);
-});
-function resolverSistemaLinealPlano(A, B, dim) {
-for (let i = 0; i < dim; i++) {
-let maxRow = i;
-for (let k = i + 1; k < dim; k++) {
-if (Math.abs(A.at(k * dim + i)) > Math.abs(A.at(maxRow * dim + i))) maxRow = k;
+
+function splineAt(x,co){
+ let i=xs.length-2;
+
+ for(let k=0;k<xs.length-1;k++){
+  if(x>=xs[k]&&x<=xs[k+1]){
+   i=k;
+   break;
+  }
+ }
+
+ if(x<xs[0]||x>xs[xs.length-1]){
+  throw Error('Para splines, el tiempo debe estar dentro del intervalo medido.');
+ }
+
+ let dx=x-xs[i];
+
+ return co.a[i]+co.b[i]*dx+
+        co.c[i]*dx*dx+
+        co.d[i]*dx*dx*dx;
 }
-for (let j = 0; j < dim; j++) {
-let tempA = A.at(i * dim + j);
-A[i * dim + j] = A.at(maxRow * dim + j);
-A[maxRow * dim + j] = tempA;
-}
-let tempB = B.at(i);
-B[i] = B.at(maxRow);
-B[maxRow] = tempB;
-for (let k = i + 1; k < dim; k++) {
-let c = -A.at(k * dim + i) / A.at(i * dim + i);
-for (let j = i; j < dim; j++) {
-A[k * dim + j] = (i === j) ? 0 : A.at(k * dim + j) + c * A.at(i * dim + j);
-}
-B[k] += c * B.at(i);
-}
-}
-let x = new Array(dim).fill(0);
-for (let i = dim - 1; i >= 0; i--) {
-x[i] = B.at(i) / A.at(i * dim + i);
-for (let k = i - 1; k >= 0; k--) {
-B[k] -= A.at(k * dim + i) * x.at(i);
-}
-}
-return x;
-}
-function imprimirConsola(htmlMsg) {
-const consola = document.getElementById('console-output');
-consola.innerHTML += '> ' + htmlMsg + '';
-consola.scrollTop = consola.scrollHeight;
-}
-function limpiarConsola() {
-document.getElementById('console-output').innerHTML = '';
-}
-function renderizarGrafica(x, y) {
-const ctx = document.getElementById('canvasChart').getContext('2d');
-if (miGrafico) miGrafico.destroy();
-miGrafico = new Chart(ctx, {
-type: 'line',
-data: {
-labels: x,
-datasets: [{
-label: 'Voltaje Experimental (V)',
-data: y,
-borderColor: '#38bdf8',
-backgroundColor: 'rgba(56, 189, 248, 0.12)',
-borderWidth: 2.5,
-pointBackgroundColor: '#f43f5e',
-pointRadius: 4,
-fill: true,
-tension: 0.15
-}]
-},
-options: {
-responsive: true,
-maintainAspectRatio: false,
-plugins: { legend: { labels: { color: '#e2e8f0' } } },
-scales: {
-x: { title: { display: true, text: 'Tiempo (s)', color: '#94a3b8' }, grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
-y: { title: { display: true, text: 'Voltaje (V)', color: '#94a3b8' }, grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }
-}
-}
-});
-}
+
+$('spline').onclick=()=>{
+ try{
+  let t=getEval();
+  let co=splineCoefficients();
+  let v=splineAt(t,co);
+
+  log(`SPLINES CÚBICOS NATURALES: V(${t} s) = ${v.toFixed(6)} V.`);
+
+ }catch(e){
+  log('Error: '+e.message);
+ }
+};
+
+// 3. BÚSQUEDA DE RAÍCES Y TIEMPO DE CORTE
+
+$('roots').onclick=()=>{
+ try{
+  const cut=Number($('cutoff').value);
+
+  if(!Number.isFinite(cut))
+   throw Error('Voltaje de corte inválido.');
+
+  let found=-1;
+
+  for(let i=0;i<ys.length-1;i++){
+   if((ys[i]-cut)*(ys[i+1]-cut)<=0){
+    found=i;
+    break;
+   }
+  }
+
+  if(found>=0){
+   let t=xs[found]+
+    (cut-ys[found])*
+    (xs[found+1]-xs[found])/
+    (ys[found+1]-ys[found]);
+
+   log(`RAÍZ / CORTE: el voltaje alcanza ${cut} V aproximadamente en t = ${t.toFixed(3)} s (${(t/60).toFixed(3)} min), por interpolación lineal del tramo.`);
+
+  }else{
+   let n=xs.length;
+   let m=(ys[n-1]-ys[n-2])/(xs[n-1]-xs[n-2]);
+
+   if(m>=0)
+    throw Error('No hay cruce observado y el último tramo no está descendiendo.');
+
+   let t=xs[n-1]+(cut-ys[n-1])/m;
+
+   if(t<xs[n-1])
+    throw Error('El corte no se puede estimar con la tendencia del último tramo.');
+
+   log(`PREDICCIÓN EXTRAPOLADA: no se observó cruce en los datos. Con la pendiente del último tramo, ${cut} V se alcanzaría aproximadamente en t = ${t.toFixed(2)} s (${(t/60).toFixed(2)} min). Es una estimación, no una medición.`);
+  }
+
+ }catch(e){
+  log('Raíces: '+e.message);
+ }
+};
+
+// 4. DIFERENCIAS FINITAS
+
+$('derivative').onclick=()=>{
+ try{
+  const n=xs.length;
+  let vals=[];
+
+  let first=(ys[1]-ys[0])/(xs[1]-xs[0]);
+
+  vals.push(
+   `Inicial (progresiva), t=${xs[0]} s: ${first.toFixed(7)} V/s`
+  );
+
+  let mid=Math.floor(n/2);
+  let hm=xs[mid]-xs[mid-1];
+  let hp=xs[mid+1]-xs[mid];
+
+  let central=
+   -hp/(hm*(hm+hp))*ys[mid-1]+
+   (hp-hm)/(hm*hp)*ys[mid]+
+   hm/(hp*(hm+hp))*ys[mid+1];
+
+  vals.push(
+   `Intermedia (centrada, pasos no necesariamente iguales), t=${xs[mid]} s: ${central.toFixed(7)} V/s`
+  );
+
+  let last=(ys[n-1]-ys[n-2])/(xs[n-1]-xs[n-2]);
+
+  vals.push(
+   `Final (regresiva), t=${xs[n-1]} s: ${last.toFixed(7)} V/s`
+  );
+
+  log('DIFERENCIAS FINITAS dV/dt\n'+vals.join('\n'));
+
+ }catch(e){
+  log('Error: '+e.message);
+ }
+};
+
+// 5. INTEGRACIÓN NUMÉRICA SIMPSON 1/3
+
+$('simpson').onclick=()=>{
+ try{
+  const n=xs.length;
+  const I=Number($('current').value);
+
+  if(!Number.isFinite(I)||I<0)
+   throw Error('La corriente debe ser un número mayor o igual a cero.');
+
+  const h=xs[1]-xs[0];
+  const tol=1e-7*Math.max(1,Math.abs(h));
+
+  for(let i=1;i<n;i++){
+   if(Math.abs((xs[i]-xs[i-1])-h)>tol){
+    throw Error('Simpson 1/3 compuesto requiere tiempos igualmente espaciados. Revisa el Excel.');
+   }
+  }
+
+  if((n-1)%2!==0){
+   throw Error('Simpson 1/3 compuesto requiere un número par de intervalos (cantidad impar de puntos).');
+  }
+
+  let s=ys[0]+ys[n-1];
+
+  for(let i=1;i<n-1;i++){
+   s+=(i%2?4:2)*ys[i];
+  }
+
+  const integral=h*s/3;
+  const energyJ=I*integral;
+  const energyWh=energyJ/3600;
+
+  log(`SIMPSON 1/3: ∫V(t)dt = ${integral.toFixed(5)} V·s.
+Con I = ${I} A constante: Energía ≈ ${energyJ.toFixed(5)} J = ${energyWh.toFixed(6)} Wh.`);
+
+ }catch(e){
+  log('Simpson 1/3: '+e.message);
+ }
+};
+
+// DESCARGAR PLANTILLA CSV
+
+$('sample').onclick=()=>{
+ const csv=
+ 'Voltaje_V,Tiempo_s\n'+
+ '4.20,0\n'+
+ '4.12,60\n'+
+ '4.05,120\n'+
+ '3.98,180\n'+
+ '3.91,240\n'+
+ '3.84,300\n'+
+ '3.77,360\n'+
+ '3.70,420\n'+
+ '3.63,480\n'+
+ '3.56,540\n'+
+ '3.49,600\n';
+
+ const a=document.createElement('a');
+
+ a.href=URL.createObjectURL(
+  new Blob([csv],{type:'text/csv'})
+ );
+
+ a.download='plantilla_bateria_voltaje_tiempo.csv';
+ a.click();
+
+ URL.revokeObjectURL(a.href);
+};
+
+</script>
+</body>
+</html>
