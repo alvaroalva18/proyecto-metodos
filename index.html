@@ -169,13 +169,13 @@
             const valX = parseFloat(document.getElementById('input-eval-x').value);
             const n = datosX.length - 1;
             const dim = n + 1;
-let h = [];
+    let h = [];
 for (let i = 0; i < n; i++) {
 h.push(datosX.at(i + 1) - datosX.at(i));
 }
 let A = new Array(dim * dim).fill(0);
 let B = new Array(dim).fill(0);
-A[0] = 1;
+A.fill(1, 0, 1);
 A[n * dim + n] = 1;
 for (let i = 1; i < n; i++) {
 A[i * dim + (i - 1)] = h.at(i - 1);
@@ -337,4 +337,3 @@ y: { title: { display: true, text: 'Voltaje (V)', color: '#94a3b8' }, grid: { co
 }
 });
 }
-      
