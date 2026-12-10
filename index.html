@@ -27,6 +27,13 @@
   .nota{font-size:11px;color:#8a9bb3;margin-top:10px;line-height:1.5;
     background:#0b1424;border:1px solid #24344f;border-radius:5px;padding:8px}
   .nota b{color:#fbbf24}
+  .info{background:#0b1424;border:1px solid #24344f;border-left:3px solid #29b6f6;
+    border-radius:6px;padding:12px 14px;margin-bottom:18px;font-size:12px;line-height:1.6;color:#cfd8e3}
+  .info h4{color:#29b6f6;font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin:10px 0 4px}
+  .info h4:first-child{margin-top:0}
+  .info ul{list-style:none}
+  .info li{padding:2px 0}
+  .info .uni{margin-top:10px;padding-top:8px;border-top:1px solid #24344f;color:#8a9bb3;font-size:11px}
   .btn{display:block;width:100%;border:none;color:#fff;padding:10px;border-radius:5px;
     font-size:12px;font-weight:bold;text-align:left;margin-bottom:8px;cursor:pointer;transition:.15s}
   .btn:hover{filter:brightness(1.15);transform:translateX(2px)}
@@ -63,6 +70,23 @@
   <div class="layout">
     <!-- PANEL IZQUIERDO -->
     <div class="panel">
+
+      <!-- FICHA DEL GRUPO -->
+      <div class="info">
+        <h4>Integrantes</h4>
+        <ul>
+          <li>Alva Mendez Alvaro Martin</li>
+          <li>Solis Gutierrez Carlos Estefano</li>
+          <li>Chuquillanqui Anci Juan Andres</li>
+          <li>Nuñez Maximiliano David Ashem</li>
+        </ul>
+        <h4>Docente</h4>
+        <ul>
+          <li>Miranda Josué</li>
+        </ul>
+        <div class="uni">UNMSM - FIEE, 2026</div>
+      </div>
+
       <section>
         <h3>📁 1. Carga de Telemetría</h3>
         <small style="font-size:11px;color:#8a9bb3">
@@ -81,9 +105,9 @@
       <section>
         <h3>⚙️ 2. Parámetros de Entrada</h3>
         <label>Tiempo a interpolar (segundos):</label>
-        <input type="number" id="tInt" value="1800">
+        <input type="number" id="tInt" value="1650">
         <label>Voltaje objetivo para bisección (V):</label>
-        <input type="number" id="vObj" value="3.80" step="0.01">
+        <input type="number" id="vObj" value="4.38" step="0.001">
         <div class="nota">Corriente de descarga: <b>500 mA constante</b> (valor típico de un celular en uso mixto, fijado en el código).</div>
       </section>
 
@@ -357,7 +381,7 @@ function metodoBiseccion(){
   titulos('🎯 Bisección: instante en que V(t) alcanza el voltaje objetivo', '📉 Convergencia: error (b−a)/2 por iteración');
   pintar('g1', [
     serieLinea('Spline V(t)', muestrear(x=>spline(x).val, t0, tf, 400), '#2563eb'),
-    serieLinea(`Voltaje objetivo ${vo.toFixed(2)} V`, [{x:t0,y:vo},{x:tf,y:vo}], '#e11d48', {borderDash:[6,4], borderWidth:1.5}),
+    serieLinea(`Voltaje objetivo ${vo.toFixed(3)} V`, [{x:t0,y:vo},{x:tf,y:vo}], '#e11d48', {borderDash:[6,4], borderWidth:1.5}),
     serieLinea(`t = ${raiz.toFixed(1)} s`, [{x:raiz,y:limitesV().yMin},{x:raiz,y:vo}], '#8b5cf6', {borderDash:[3,3], borderWidth:1.5}),
     {label:'Puntos medios evaluados', data:pasos, showLine:false, pointRadius:2, pointBackgroundColor:'#f59e0b', borderColor:'#f59e0b'},
     serieMarca('Raíz encontrada', raiz, vo, '#e11d48')
